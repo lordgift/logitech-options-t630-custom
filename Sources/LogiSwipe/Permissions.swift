@@ -1,8 +1,5 @@
 import AppKit
 import IOKit.hid
-import os
-
-let log = Logger(subsystem: "th.in.lordgift.LogiSwipe", category: "main")
 
 /// Live state of the two permissions LogiSwipe needs, for the settings panel.
 final class Permissions: ObservableObject {
@@ -27,7 +24,7 @@ final class Permissions: ObservableObject {
         let input = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
         let ax = AXIsProcessTrusted()
         if input != inputMonitoring || ax != accessibility {
-            log.info("permissions: input monitoring \(input, privacy: .public), accessibility \(ax, privacy: .public)")
+            log.info("permissions: input monitoring \(input), accessibility \(ax)")
         }
         if input != inputMonitoring { inputMonitoring = input }
         if ax != accessibility { accessibility = ax }

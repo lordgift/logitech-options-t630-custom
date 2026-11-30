@@ -16,7 +16,7 @@ final class EventTap: ObservableObject {
     /// eventSourceUserData of the clicks posted after waiting, so the tap lets them through.
     private static let repostedMark: Int64 = 0x7630
     /// A middle click held back until it is let go (a click) or held for `holdTime` (Hold middle click).
-    private var holding: (down: CGEvent, timer: DispatchWorkItem)?
+    private var holding: (down: CGEvent, timer: DispatchWorkItem, at: Double)?
     /// Seconds a middle click must be held, and points it may move meanwhile, to be a hold.
     private static let holdTime = 0.5, holdSlop = 6.0
 
@@ -100,19 +100,19 @@ final class EventTap: ObservableObject {
         let x = finger?.x ?? -1, y = finger?.y ?? -1
         let kind: ClickKind = t630.fingersLandedTogether ? .twoFinger : finger.map { T630.zone($0.x) } ?? side
         let action = Settings.shared.clickAction(for: kind)
-        log.info("click: \(String(describing: kind), privacy: .public) at \(x, privacy: .public),\(y, privacy: .public), \(t630.fingers, privacy: .public) fingers → \(action.rawValue, privacy: .public)")
+        let landings = t630.landings, now = ProcessInfo.processInfo.systemUptime
+        let pressedAfter = landings.last.map { ", pressed \(ms(now - $0)) after landing" } ?? ""
+        log.info("click: \(String(describing: kind)) at \(x),\(y), \(t630.fingers) fingers, \(String(describing: side)) button\(pressedAfter) → \(action.rawValue)")
         if t630.touching.count >= 2 {
             // How the fingers landed, to tell two-finger clicks from a finger resting beside the clicking one.
-            let landings = t630.landings, now = ProcessInfo.processInfo.systemUptime
-            let fingers = t630.touching.map { "\($0.x),\($0.y)" }.joined(separator: " ")
             let gap = landings[landings.count - 1] - landings[landings.count - 2]
-            log.info("click fingers: \(fingers, privacy: .public), last two landed \(gap, format: .fixed(precision: 2), privacy: .public) s apart, pressed \(now - landings[landings.count - 1], format: .fixed(precision: 2), privacy: .public) s later, \(event.type == .rightMouseDown ? "right" : "left", privacy: .public) button")
+            log.info("click fingers: \(T630.describe(t630.touching)), last two landed \(ms(gap)) apart")
         }
         heldAction = action
         let hold = Settings.shared.middleClickHold
         if kind == .middle && hold != .none {
             let timer = DispatchWorkItem { [weak self] in self?.held(hold) }
-            holding = (event.copy()!, timer)
+            holding = (event.copy()!, timer, now)
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.holdTime, execute: timer)
             return nil
         }
@@ -124,7 +124,7 @@ final class EventTap: ObservableObject {
         guard holding != nil else { return }
         holding = nil
         heldAction = ClickAction.none  // its drags and release do nothing
-        log.info("click: middle held → \(action.rawValue, privacy: .public)")
+        log.info("click: middle held → \(action.rawValue)")
         Actions.perform(action, app: Settings.shared.apps[Gesture.middleClickHold.rawValue])
     }
 
@@ -139,6 +139,8 @@ final class EventTap: ObservableObject {
             // this event ourselves, so they arrive in order.
             holding.timer.cancel()
             self.holding = nil
+            let after = ProcessInfo.processInfo.systemUptime - holding.at
+            log.info("click: middle \(up ? "let go" : "dragged") after \(ms(after)) → \(action.rawValue)")
             repost(remap(holding.down, to: action, phase: 0, app: Settings.shared.apps[ClickKind.middle.key]))
             if up { heldAction = nil }
             repost(remap(event, to: action, phase: up ? 2 : 1))

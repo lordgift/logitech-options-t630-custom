@@ -25,8 +25,14 @@ final class T630: ObservableObject {
     /// clicks land at X 6–43 (the mouse itself called one at 43 a right click), right clicks at 62–76.
     static let rightSideX = 53
     /// A press in the center, from top to bottom, is a middle click. Measured: middle clicks at X 34–48
-    /// (the mouse itself called some right clicks); left clicks at X 6–43, so left clicks there are middle.
-    static let middleZoneX = 30...55
+    /// (the mouse itself called some right clicks); left clicks at X 6–43. From 30 it took left clicks
+    /// at X 30–35, and up to 55 it overlapped the right side, so it ends just left of `rightSideX`.
+    static let middleZoneX = 36...52
+
+    /// Finger positions as "x,y x,y", for log lines.
+    static func describe(_ fingers: [(x: Int, y: Int)]) -> String {
+        fingers.map { "\($0.x),\($0.y)" }.joined(separator: " ")
+    }
 
     /// The click a finger pressing at this X makes.
     static func zone(_ x: Int) -> ClickKind {
@@ -35,15 +41,19 @@ final class T630: ObservableObject {
     /// The last two fingers must land within this many seconds of each other for a click to be a
     /// two-finger click; otherwise one is resting on the mouse while the other clicks.
     /// Measured: two-finger clicks land 0.01–0.08 s apart.
-    static let twoFingerClickWindow = 0.25
+    static let twoFingerClickWindow = 0.15
     /// And press within this many seconds of the second landing; two fingers set down together
-    /// and left resting longer are a finger resting while the other clicks (seen at 2 s).
-    static let twoFingerClickWait = 1.0
+    /// and left resting longer are a finger resting while the other clicks. Measured: two-finger
+    /// clicks press 0.03 s after landing; a hand resting, then clicking, pressed 0.25–0.88 s after.
+    static let twoFingerClickWait = 0.25
     /// A tap is a touch without a press that lifts within this many seconds and moves at most
     /// `tapTravel` X/Y units. Measured: taps last 0.06–0.35 s and travel 1 unit at most.
     static let tapDuration = 0.4, tapTravel = 4.0
     /// The second tap of a double tap must land within this many seconds of the first lifting.
     static let doubleTapGap = 0.35
+    /// A one-finger touch that lands sooner than this after the last one lifted is that finger
+    /// bouncing, not a second tap. Seen: bounces 0.055–0.066 s after lifting fired App Exposé.
+    static let minDoubleTapGap = 0.07
     /// Two fingers whose distance changes by this many units, more than they move together, are a pinch.
     static let pinchDistance = 6.0
     /// A pinch zooms in by 1.0 (twice the size) when the fingers spread this many units further apart.
@@ -155,7 +165,7 @@ final class T630: ObservableObject {
             log.info("HID opened")
             return
         }
-        if attempt == 0 { log.error("HID open failed: \(String(format: "0x%X", result), privacy: .public), retrying") }
+        if attempt == 0 { log.error("HID open failed: \(String(format: "0x%X", result)), retrying") }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.open(attempt: attempt + 1) }
     }
 
@@ -199,14 +209,14 @@ final class T630: ObservableObject {
             if result == kIOReturnSuccess, length >= 2 {
                 battery = Int(report[1])
             } else {
-                log.error("battery read failed: \(String(format: "0x%X", result), privacy: .public)")
+                log.error("battery read failed: \(String(format: "0x%X", result))")
             }
         }
     }
 
     private func findServices() {
         senderIDs = Set(HIDService.all(vendor: Self.vendor, product: Self.product).map(\.registryID))
-        log.info("T630 sender IDs \(self.senderIDs.map(String.init).joined(separator: ","), privacy: .public)")
+        log.info("T630 sender IDs \(self.senderIDs.map(String.init).joined(separator: ","))")
         applyTrackingSpeed()
     }
 
@@ -309,7 +319,7 @@ final class T630: ObservableObject {
             swiped = true
             let gesture: Gesture = travelY > 0 ? .threeFingerSwipeUp : .threeFingerSwipeDown
             let action = settings.gestureAction(for: gesture)
-            log.info("swipe: 3 fingers, x \(self.travelX, privacy: .public), y \(self.travelY, privacy: .public) → \(action.rawValue, privacy: .public)")
+            log.info("swipe: \(self.touchMaxFingers) fingers at \(Self.describe(self.touching)), x \(String(format: "%.1f", self.travelX)), y \(String(format: "%.1f", self.travelY)) in \(ms(touchAge)) → \(action.rawValue)")
             Actions.perform(action, app: settings.apps[gesture.rawValue])
             return
         }
@@ -320,7 +330,7 @@ final class T630: ObservableObject {
         // Scrolling needs nothing from us; keep watching in case another finger lands.
         if action == .scroll { return }
         swiped = true
-        log.info("swipe: \(self.touchMaxFingers, privacy: .public) fingers, x \(self.travelX, privacy: .public), y \(self.travelY, privacy: .public) → \(action.rawValue, privacy: .public)")
+        log.info("swipe: \(self.touchMaxFingers) fingers at \(Self.describe(self.touching)), x \(String(format: "%.1f", self.travelX)), y \(String(format: "%.1f", self.travelY)) in \(ms(touchAge)) → \(action.rawValue)")
         Actions.swipe(action, fingersMovedLeft: travelX < 0)
     }
 
@@ -345,7 +355,7 @@ final class T630: ObservableObject {
                 pinchLast = pinchStart
                 SmoothScroller.shared.lift()
                 magnifying = true
-                log.info("pinch: began at distance \(pinchStart, privacy: .public)")
+                log.info("pinch: began at distance \(String(format: "%.1f", pinchStart))")
                 Actions.magnify(0, phase: 1)
             } else if together >= SmoothScroller.deadZone && together >= spread {
                 pinching = false
@@ -360,7 +370,7 @@ final class T630: ObservableObject {
     private func endPinch() {
         guard magnifying else { return }
         magnifying = false
-        log.info("pinch: ended at distance \(self.pinchLast, privacy: .public)")
+        log.info("pinch: ended at distance \(String(format: "%.1f", self.pinchLast))")
         Actions.magnify(0, phase: 4)
     }
 
@@ -394,19 +404,19 @@ final class T630: ObservableObject {
             let action = settings.gestureAction(for: .fourFingerSpread)
             guard !(action == .showDesktop && desktopShown()) else { return }
             if action == .showDesktop { desktopToggle = (true, now) }
-            log.info("spread: \(self.touchMaxFingers, privacy: .public) fingers, +\(travel - least, privacy: .public) → \(action.rawValue, privacy: .public)")
+            log.info("spread: \(self.touchMaxFingers) fingers, +\(String(format: "%.1f", travel - least)) in \(ms(now - self.touchStart)) → \(action.rawValue)")
             Actions.perform(action, app: settings.apps[Gesture.fourFingerSpread.rawValue])
         } else if most - travel >= Self.spreadDistance && range.moved != false {
             swiped = true
             spreadTravel = (travel, travel, travel, false)
             if desktopShown() {
                 desktopToggle = (false, now)
-                log.info("pinch: \(self.touchMaxFingers, privacy: .public) fingers, -\(most - travel, privacy: .public) → windows back")
+                log.info("pinch: \(self.touchMaxFingers) fingers, -\(String(format: "%.1f", most - travel)) in \(ms(now - self.touchStart)) → windows back")
                 Actions.perform(GestureAction.showDesktop)
             } else {
                 let action = settings.gestureAction(for: .fourFingerPinch)
                 if action == .showDesktop { desktopToggle = (true, now) }
-                log.info("pinch: \(self.touchMaxFingers, privacy: .public) fingers, -\(most - travel, privacy: .public) → \(action.rawValue, privacy: .public)")
+                log.info("pinch: \(self.touchMaxFingers) fingers, -\(String(format: "%.1f", most - travel)) in \(ms(now - self.touchStart)) → \(action.rawValue)")
                 Actions.perform(action, app: settings.apps[Gesture.fourFingerPinch.rawValue])
             }
         }
@@ -425,10 +435,18 @@ final class T630: ObservableObject {
             lastTap = (fingers, now)
             return
         }
+        let gap = touchStart - last.end
+        let at = Self.describe(lastPosition.sorted { $0.key < $1.key }.map(\.value))
+        if fingers == 1 && gap < Self.minDoubleTapGap {
+            // The finger bounced: the same tap, which now ends here.
+            log.info("double tap: 1 fingers at \(at), gap \(ms(gap)), \(ms(duration)) long → bounce, ignored")
+            lastTap = (fingers, now)
+            return
+        }
         lastTap = nil
         let gesture: Gesture = fingers == 2 ? .twoFingerDoubleTap : .oneFingerDoubleTap
         let action = Settings.shared.gestureAction(for: gesture)
-        log.info("double tap: \(fingers, privacy: .public) fingers, gap \(self.touchStart - last.end, privacy: .public) → \(action.rawValue, privacy: .public)")
+        log.info("double tap: \(fingers) fingers at \(at), gap \(ms(gap)), \(ms(duration)) long → \(action.rawValue)")
         Actions.perform(action, app: Settings.shared.apps[gesture.rawValue])
     }
 }

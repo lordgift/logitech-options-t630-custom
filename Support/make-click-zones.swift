@@ -9,9 +9,9 @@ import AppKit
 let width: CGFloat = 680, height: CGFloat = 430, scale: CGFloat = 2
 let maxX: CGFloat = 76                                     // X runs 0...76 across the surface
 let zones: [(name: String, from: Int, to: Int, color: NSColor)] = [
-    ("Left", 0, 29, rgb(0x2D4369)),
-    ("Middle", 30, 55, rgb(0x1C6B5C)),
-    ("Right", 56, 76, rgb(0x52376E)),
+    ("Left", 0, 35, rgb(0x2D4369)),
+    ("Middle", 36, 52, rgb(0x1C6B5C)),
+    ("Right", 53, 76, rgb(0x52376E)),
 ]
 
 func rgb(_ hex: Int, _ alpha: CGFloat = 1) -> NSColor {
@@ -99,7 +99,7 @@ draw("logi", at: NSPoint(x: mouse.midX, y: 325), size: 9, weight: .bold, color: 
 for zone in zones {
     let left = surfaceX(CGFloat(zone.from)), right = zone.to == Int(maxX) ? mouse.maxX : surfaceX(CGFloat(zone.to + 1))
     let middle = zone.name == "Middle", x = (left + right) / 2
-    draw(zone.name, at: NSPoint(x: x, y: 166), size: 11, weight: .bold, color: middle ? rgb(0x2EF5C8) : text, centered: true)
+    draw(zone.name, at: NSPoint(x: x, y: 166), size: middle ? 9 : 11, weight: .bold, color: middle ? rgb(0x2EF5C8) : text, centered: true)
     draw("X \(zone.from)–\(zone.to)", at: NSPoint(x: x, y: 182), size: 7.5, weight: .medium,
          color: middle ? text : secondary, centered: true)
     draw("(\(zone.to - zone.from + 1) units)", at: NSPoint(x: x, y: 194), size: 6.5, color: tertiary, centered: true)
@@ -108,30 +108,30 @@ for zone in zones {
 // Cards.
 let blue = rgb(0x3B82F6), teal = rgb(0x14C9A2), purple = rgb(0xA855F7), orange = rgb(0xF59E0B)
 card(NSRect(x: 32, y: 121, width: 185, height: 59), color: blue, title: "Left Click",
-     detail: "1 finger on the left side (X 0–29)", note: "Default: Left click")
+     detail: "1 finger on the left side (X 0–35)", note: "Default: Left click")
 card(NSRect(x: 32, y: 196, width: 185, height: 59), color: teal, title: "Middle Click & Hold",
-     detail: "1 finger along center strip (X 30–55)", note: "Click: Middle click • Hold ½ s: Capture area")
+     detail: "1 finger along center strip (X 36–52)", note: "Click: Middle click • Hold ½ s: Capture area")
 card(NSRect(x: 463, y: 121, width: 185, height: 59), color: purple, title: "Right Click",
-     detail: "1 finger on the right side (X 56–76)", note: "Default: Right click")
+     detail: "1 finger on the right side (X 53–76)", note: "Default: Right click")
 card(NSRect(x: 463, y: 196, width: 185, height: 59), color: orange, title: "Two-Finger Click",
-     detail: "Land 2 fingers together, press within 1 s", note: "Default: Copy (⌘C) • Resting finger ignored")
+     detail: "Land 2 fingers together, press within ¼ s", note: "Default: Copy (⌘C) • Resting finger ignored")
 
 // X axis.
 let axisY: CGFloat = 370
 let axis = NSBezierPath()
 axis.move(to: NSPoint(x: surfaceX(0), y: axisY))
 axis.line(to: NSPoint(x: surfaceX(maxX), y: axisY))
-for tick in [0, 30, 38, 55, 76] {
+for tick in [0, 36, 53, 76] {
     let x = surfaceX(CGFloat(tick))
     axis.move(to: NSPoint(x: x, y: axisY - 4))
     axis.line(to: NSPoint(x: x, y: axisY + 4))
     draw("\(tick)", at: NSPoint(x: x, y: axisY + 11), size: 6.5, weight: .semibold,
-         color: tick == 38 ? tertiary : secondary, centered: true)
+         color: secondary, centered: true)
 }
 axis.lineWidth = 1
 outline.setStroke()
 axis.stroke()
-draw("X coordinate (38 = geometric center)", at: NSPoint(x: width / 2, y: axisY + 25), size: 6.5, color: tertiary, centered: true)
+draw("X coordinate (dashed line: X 38, the geometric center)", at: NSPoint(x: width / 2, y: axisY + 25), size: 6.5, color: tertiary, centered: true)
 draw("With a finger resting, the clicking finger is the latest to land on the side the mouse pressed",
      at: NSPoint(x: width / 2, y: axisY + 43), size: 7.5, weight: .medium, color: secondary, centered: true)
 

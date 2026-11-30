@@ -30,7 +30,7 @@ final class DesktopHUD {
         }
         let target = index + (next ? 1 : -1)
         guard desktops.count > target && target >= 0 else {
-            log.info("desktops: \(index + 1, privacy: .public) of \(desktops.count, privacy: .public), can't go \(next ? "right" : "left", privacy: .public)")
+            log.info("desktops: \(index + 1) of \(desktops.count), can't go \(next ? "right" : "left")")
             show(on: desktops.screen, index: index, count: desktops.count, next: next)
             return
         }
