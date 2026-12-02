@@ -161,6 +161,8 @@ final class Settings: ObservableObject {
     @Published var fourFingerPinch: GestureAction { didSet { save(fourFingerPinch.rawValue, "fourFingerPinch") } }
     /// Holding a middle click; Do nothing makes middle clicks go through without waiting.
     @Published var middleClickHold: GestureAction { didSet { save(middleClickHold.rawValue, "middleClickHold") } }
+    /// Shows Copied, Pasted or Cut by the pointer when a click or gesture cuts, copies or pastes (`EditHUD`).
+    @Published var editHUD: Bool { didSet { save(editHUD, "editHUD") } }
     /// Path of the app each "Open app" action opens, keyed by its setting's UserDefaults key.
     @Published var apps: [String: String] { didSet { save(apps, "apps") } }
 
@@ -173,6 +175,7 @@ final class Settings: ObservableObject {
             "smoothScrolling": true,
             "pinchToZoom": true,
             "scrollSpeed": 1.0,
+            "editHUD": true,
         ])
         enabled = defaults.bool(forKey: "enabled")
         customSpeed = defaults.bool(forKey: "customSpeed")
@@ -197,6 +200,7 @@ final class Settings: ObservableObject {
         fourFingerSpread = Self.load(defaults, "fourFingerSpread") ?? .showDesktop
         fourFingerPinch = Self.load(defaults, "fourFingerPinch") ?? .launchpad
         middleClickHold = Self.load(defaults, "middleClickHold") ?? .screenshot
+        editHUD = defaults.bool(forKey: "editHUD")
         apps = defaults.dictionary(forKey: "apps") as? [String: String] ?? [:]
     }
 
@@ -228,6 +232,7 @@ final class Settings: ObservableObject {
         fourFingerSpread = fresh.fourFingerSpread
         fourFingerPinch = fresh.fourFingerPinch
         middleClickHold = fresh.middleClickHold
+        editHUD = fresh.editHUD
         apps = fresh.apps
     }
 
@@ -236,7 +241,7 @@ final class Settings: ObservableObject {
         "enabled", "customSpeed", "trackingSpeed", "reverseScrolling", "smoothScrolling", "pinchToZoom", "scrollSpeed",
         "leftClick", "rightClick", "middleClick", "twoFingerClick", "oneFingerSwipe", "twoFingerSwipe", "threeFingerSwipe",
         "oneFingerDoubleTap", "twoFingerDoubleTap", "threeFingerSwipeUp", "threeFingerSwipeDown", "fourFingerSpread",
-        "fourFingerPinch", "middleClickHold", "apps",
+        "fourFingerPinch", "middleClickHold", "editHUD", "apps",
     ]
 
     func clickAction(for kind: ClickKind) -> ClickAction {

@@ -271,6 +271,9 @@ struct SettingsView: View {
 
     private var appSection: some View {
         Card {
+            Toggle("Show Copy / Paste HUD", isOn: $settings.editHUD)
+            Text("Shows Copied, Pasted or Cut by the pointer when a click or gesture does it.")
+                .font(.caption).foregroundStyle(.secondary)
             Toggle("Launch at login", isOn: $launchAtLogin)
                 .onChange(of: launchAtLogin) { _, on in
                     do {

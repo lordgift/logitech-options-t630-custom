@@ -51,6 +51,7 @@ Click the mouse icon in the menu bar. Settings only apply to the T630. Other mic
 | **4 fingers spread** (pinch back to undo Show Desktop) | *(same as Double-tap)* | Show Desktop |
 | **4 fingers pinch** | *(same as Double-tap)* | Launchpad |
 | **Pinch to zoom** | Pinch 2 fingers to zoom in and out smoothly, like a trackpad | On |
+| **Show Copy / Paste HUD** | Shows Copied, Pasted or Cut by the pointer when a click or gesture does it | On |
 | **Launch at login** | On / Off | Off |
 
 **Restore Defaults…** puts every setting back to the default above, and forgets the apps chosen for Open app. Launch at login stays as it is.

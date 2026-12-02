@@ -18,7 +18,6 @@ final class DesktopHUD {
     private var lastSwitch: (display: String, index: Int, time: TimeInterval)?
     private var panel: NSPanel?
     private var shown = 0  // counts shows, so an old fade-out doesn't hide a newer one
-    private static let cornerRadius = 20.0
 
     /// Called for every desktop swipe; `next` is towards the desktop on the right.
     func swiped(next: Bool) {
@@ -58,12 +57,12 @@ final class DesktopHUD {
     }
 
     private func show(on screen: NSScreen, index: Int, count: Int, next: Bool) {
-        let panel = self.panel ?? makePanel()
+        let panel = self.panel ?? HUD.makePanel()
         self.panel = panel
         let content = NSHostingView(rootView: EdgeView(index: index, count: count, nudge: next ? -1 : 1))
         let size = content.fittingSize
         content.frame = NSRect(origin: .zero, size: size)
-        panel.contentView = background(for: content)
+        panel.contentView = HUD.background(for: content, cornerRadius: 20)
         panel.setFrame(NSRect(x: screen.frame.midX - size.width / 2, y: screen.frame.midY - size.height / 2,
                               width: size.width, height: size.height), display: true)
         panel.alphaValue = 1
@@ -78,13 +77,16 @@ final class DesktopHUD {
             }
         }
     }
+}
 
+/// What LogiSwipe's HUDs (`DesktopHUD`, `EditHUD`) are made of.
+enum HUD {
     /// Liquid Glass on macOS 26 and later, clear or tinted as set in System Settings → Appearance,
     /// else a blurred HUD background.
-    private func background(for content: NSView) -> NSView {
+    static func background(for content: NSView, cornerRadius: CGFloat) -> NSView {
         if #available(macOS 26, *) {
             let glass = NSGlassEffectView(frame: content.frame)
-            glass.cornerRadius = Self.cornerRadius
+            glass.cornerRadius = cornerRadius
             glass.contentView = content
             return glass
         }
@@ -93,20 +95,23 @@ final class DesktopHUD {
         blur.state = .active
         // A mask, not a layer corner radius: it also clips the blur behind the window.
         blur.maskImage = NSImage(size: content.frame.size, flipped: false) { rect in
-            NSBezierPath(roundedRect: rect, xRadius: Self.cornerRadius, yRadius: Self.cornerRadius).fill()
+            NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius).fill()
             return true
         }
         blur.addSubview(content)
         return blur
     }
 
-    private func makePanel() -> NSPanel {
+    /// A floating panel above other windows, on every desktop and over full-screen apps. It never takes
+    /// clicks, focus or the keyboard, and isn't in the Dock or the app switcher.
+    static func makePanel() -> NSPanel {
         let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false  // the glass draws its own edges
         panel.level = .statusBar
         panel.ignoresMouseEvents = true
+        panel.hidesOnDeactivate = false  // the app is hardly ever active; a panel would otherwise hide when it isn't
         // Glass follows the system appearance; the older HUD background is always dark.
         if #unavailable(macOS 26) { panel.appearance = NSAppearance(named: .darkAqua) }
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]

@@ -83,6 +83,7 @@ enum Actions {
         case .openApp: if let app { open(app) }
         case .none: break
         }
+        if action.group == .edit { EditHUD.shared.show(action) }
     }
 
     /// Whether Show Desktop has moved the windows aside: the Dock's WindowManager covers each screen
