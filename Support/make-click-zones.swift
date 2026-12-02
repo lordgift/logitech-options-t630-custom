@@ -114,7 +114,7 @@ card(NSRect(x: 32, y: 196, width: 185, height: 59), color: teal, title: "Middle 
 card(NSRect(x: 463, y: 121, width: 185, height: 59), color: purple, title: "Right Click",
      detail: "1 finger on the right side (X 53–76)", note: "Default: Right click")
 card(NSRect(x: 463, y: 196, width: 185, height: 59), color: orange, title: "Two-Finger Click",
-     detail: "Land 2 fingers together, press within ¼ s", note: "Default: Copy (⌘C) • Resting finger ignored")
+     detail: "Land 2 fingers together, press within ⅕ s", note: "Default: Copy (⌘C) • Resting finger ignored")
 
 // X axis.
 let axisY: CGFloat = 370

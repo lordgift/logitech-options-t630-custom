@@ -44,8 +44,9 @@ final class T630: ObservableObject {
     static let twoFingerClickWindow = 0.15
     /// And press within this many seconds of the second landing; two fingers set down together
     /// and left resting longer are a finger resting while the other clicks. Measured: two-finger
-    /// clicks press 0.03 s after landing; a hand resting, then clicking, pressed 0.25–0.88 s after.
-    static let twoFingerClickWait = 0.25
+    /// clicks press 0.03 s after landing; a hand resting, then clicking, pressed 0.25–0.88 s after,
+    /// and with a 0.25 s wait still copied at 0.236 and 0.248 s.
+    static let twoFingerClickWait = 0.20
     /// A tap is a touch without a press that lifts within this many seconds and moves at most
     /// `tapTravel` X/Y units. Measured: taps last 0.06–0.35 s and travel 1 unit at most.
     static let tapDuration = 0.4, tapTravel = 4.0
