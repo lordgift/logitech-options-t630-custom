@@ -154,12 +154,24 @@ struct SettingsView: View {
                 }
             }
             if t630.connected, let battery = t630.battery {
-                LabeledContent("Battery") {
-                    // battery.0percent … battery.100percent, nearest quarter
-                    Label("\(battery)%", systemImage: "battery.\(min(100, (battery + 12) / 25 * 25))percent")
-                        // Red when low, as the menu bar icon.
-                        .foregroundStyle(battery <= NSImage.lowBattery ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                VStack(alignment: .trailing, spacing: 2) {
+                    LabeledContent("Battery") {
+                        // battery.0percent … battery.100percent, nearest quarter
+                        Label("\(battery)%", systemImage: "battery.\(min(100, (battery + 12) / 25 * 25))percent")
+                            // Red when low, as the menu bar icon.
+                            .foregroundStyle(battery <= NSImage.lowBattery ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                    }
+                    if let remaining = t630.batteryRemaining {
+                        Text(remaining)
+                            .font(.caption).foregroundStyle(.secondary)
+                    } else if battery > 0 {
+                        Text("Estimating from your usage…")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
+                .help(t630.batteryRemaining == nil
+                      ? "Needs at least two battery drops to calculate"
+                      : "Estimated from recent battery drain")
             }
             permissionRow("Input Monitoring", allowed: permissions.inputMonitoring, pane: "Privacy_ListenEvent")
             permissionRow("Accessibility", allowed: permissions.accessibility, pane: "Privacy_Accessibility")

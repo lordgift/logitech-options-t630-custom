@@ -67,6 +67,9 @@ final class T630: ObservableObject {
     @Published private(set) var connected = false
     /// Battery percent, nil until the mouse reports it.
     @Published private(set) var battery: Int?
+    /// Estimated remaining battery time (e.g. "~2d 4h left"), nil until enough drops are recorded.
+    @Published private(set) var batteryRemaining: String?
+    private let batteryEstimate = BatteryEstimate()
     /// Sender IDs (CGEvent field 87) of the events the T630 produces.
     private(set) var senderIDs: Set<Int64> = []
     /// Senders already looked up and found not to be the T630.
@@ -130,7 +133,10 @@ final class T630: ObservableObject {
         IOHIDManagerRegisterDeviceRemovalCallback(manager, { _, _, _, device in
             T630.shared.devices.remove(device)
             T630.shared.connected = !T630.shared.devices.isEmpty
-            if !T630.shared.connected { T630.shared.battery = nil }
+            if !T630.shared.connected {
+                T630.shared.battery = nil
+                T630.shared.batteryRemaining = nil
+            }
         }, nil)
         IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue)
         open()
@@ -150,6 +156,7 @@ final class T630: ObservableObject {
         buffers = []
         connected = false
         battery = nil
+        batteryRemaining = nil
         senderIDs = []
         otherSenders = []
         // End the touch, as two empty reports from the mouse would (the first may count as a stray one).
@@ -208,7 +215,7 @@ final class T630: ObservableObject {
             var length = report.count
             let result = IOHIDDeviceGetReport(device, kIOHIDReportTypeInput, 3, &report, &length)
             if result == kIOReturnSuccess, length >= 2 {
-                battery = Int(report[1])
+                updateBattery(Int(report[1]))
             } else {
                 log.error("battery read failed: \(String(format: "0x%X", result))")
             }
@@ -230,9 +237,24 @@ final class T630: ObservableObject {
         }
     }
 
+    private func updateBattery(_ raw: Int) {
+        let level = min(max(raw, 0), 100)
+        let changed = battery != level
+        battery = level
+        batteryEstimate.record(level: level)
+        batteryRemaining = batteryEstimate.remaining(at: level)
+        if changed {
+            if let batteryRemaining {
+                log.info("battery: \(level)% (\(batteryRemaining))")
+            } else {
+                log.info("battery: \(level)%")
+            }
+        }
+    }
+
     private func handle(_ r: UnsafeMutablePointer<UInt8>, _ length: Int) {
         if r[0] == 3, length >= 2 {
-            battery = Int(r[1])
+            updateBattery(Int(r[1]))
             return
         }
         guard length > 8, r[0] == 2 else { return }
