@@ -171,7 +171,7 @@ struct SettingsView: View {
     }
 
     private var pointerSection: some View {
-        Card("Pointer") {
+        Card("Pointer", dimmed: !t630.connected) {
             Toggle("Custom tracking speed", isOn: $settings.customSpeed)
             if settings.customSpeed {
                 speedSlider(String(format: "%.1f", settings.trackingSpeed), $settings.trackingSpeed,
@@ -215,7 +215,7 @@ struct SettingsView: View {
     }
 
     private var scrollingSection: some View {
-        Card("Scrolling") {
+        Card("Scrolling", dimmed: !t630.connected) {
             Toggle("Smooth scrolling", isOn: $settings.smoothScrolling)
             if settings.smoothScrolling {
                 speedSlider(String(format: "%.2g×", settings.scrollSpeed), $settings.scrollSpeed, in: 0.25...3, mark: 1)
@@ -231,7 +231,7 @@ struct SettingsView: View {
     }
 
     private var clicksSection: some View {
-        Card("Clicks") {
+        Card("Clicks", dimmed: !t630.connected) {
             SubGroup("Normal") {
                 actionPicker("Left", $settings.leftClick, key: ClickKind.left.key)
                 actionPicker("Right", $settings.rightClick, key: ClickKind.right.key)
@@ -247,7 +247,7 @@ struct SettingsView: View {
     }
 
     private var gesturesSection: some View {
-        Card("Gestures") {
+        Card("Gestures", dimmed: !t630.connected) {
             SubGroup("Swipe") {
                 swipePicker("1 finger", $settings.oneFingerSwipe, scroll: "Scroll sideways")
                 swipePicker("2 fingers", $settings.twoFingerSwipe, scroll: "Scroll freely")
@@ -436,25 +436,32 @@ private struct GlassPanel: ViewModifier {
 }
 
 /// A group of settings: an optional header, then its rows on a rounded card, glass on macOS 26 and later.
+/// When `dimmed`, the header and rows fade without disabling interaction (the card's glass stays as it is).
 private struct Card<Content: View>: View {
     var title: String?
+    var dimmed: Bool
     @ViewBuilder var content: Content
 
-    init(_ title: String? = nil, @ViewBuilder content: () -> Content) {
+    init(_ title: String? = nil, dimmed: Bool = false, @ViewBuilder content: () -> Content) {
         self.title = title
+        self.dimmed = dimmed
         self.content = content()
     }
 
     var body: some View {
+        let opacity = dimmed ? 0.5 : 1
         VStack(alignment: .leading, spacing: 6) {
             if let title {
                 Text(title).font(.headline).padding(.leading, 8)
+                    .opacity(opacity)
             }
             VStack(alignment: .leading, spacing: 10) { content }
+                .opacity(opacity)
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .modifier(CardBackground())
         }
+        .animation(.easeInOut(duration: 0.2), value: dimmed)
     }
 }
 
